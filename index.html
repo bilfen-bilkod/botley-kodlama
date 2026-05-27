@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Botley ile Kolay Kodlama! - 5-6 Yaş</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React ve ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel CDN -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Google Çocuksu/Pixel Fontu -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .pixel-font {
+      font-family: 'Press Start 2P', monospace;
+    }
+    .toy-border {
+      border: 6px solid #475569;
+      box-shadow: 0px 8px 0px 0px #1e293b;
+    }
+    .toy-button {
+      box-shadow: 0px 6px 0px 0px rgba(0,0,0,0.25);
+    }
+    .toy-button:active {
+      transform: translateY(4px);
+      box-shadow: 0px 2px 0px 0px rgba(0,0,0,0.25);
+    }
+    /* Gerçekçi kumanda tuşu efekti */
+    .remote-btn {
+      box-shadow: inset -2px -4px 0px 0px rgba(0,0,0,0.3), 0px 4px 0px 0px rgba(0,0,0,0.15);
+    }
+    .remote-btn:active {
+      transform: scale(0.95) translateY(2px);
+      box-shadow: inset -1px -2px 0px 0px rgba(0,0,0,0.3), 0px 1px 0px 0px rgba(0,0,0,0.15);
+    }
+  </style>
+</head>
+<body class="bg-amber-50 text-slate-800 min-h-screen">
+
+  <div id="root"></div>
+
+  <!-- React Kodumuz -->
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const playCuteSound = (type) => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        
+        const now = ctx.currentTime;
+        
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(450, now);
+          osc.frequency.exponentialRampToValueAtTime(900, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          osc.start();
+          osc.stop(now + 0.08);
+        } else if (type === 'step') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(480, now + 0.1);
+          gain.gain.setValueAtTime(0.18, now);
+          osc.start();
+          osc.stop(now + 0.1);
+        } else if (type === 'turn') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(250, now);
+          osc.frequency.linearRampToValueAtTime(650, now + 0.12);
+          gain.gain.setValueAtTime(0.1, now);
+          osc.start();
+          osc.stop(now + 0.12);
+        } else if (type === 'success') {
+          const notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50];
+          notes.forEach((freq, idx) => {
+            const noteOsc = ctx.createOscillator();
+            const noteGain = ctx.createGain();
+            noteOsc.connect(noteGain);
+            noteGain.connect(ctx.destination);
+            noteOsc.type = 'sine';
+            noteOsc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            noteGain.gain.setValueAtTime(0.1, now + idx * 0.08);
+            noteOsc.start(now + idx * 0.08);
+            noteOsc.stop(now + idx * 0.08 + 0.12);
+          });
+        } else if (type === 'fail') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(120, now + 0.35);
+          gain.gain.setValueAtTime(0.15, now);
+          osc.start();
+          osc.stop(now + 0.35);
+        }
+      } catch (e) {
+        console.warn("Audio başlatılamadı.");
+      }
+    };
+
+    // 20 Zorlu ve Eğlenceli Bölüm
+    const LEVELS = [
+      {
+        id: 1, title: "1. Isınma Turu 🍓", desc: "Botley'i çileğe ulaştır. Sadece düz gitmen yeterli!",
+        start: { x: 2, y: 4, dir: 0 }, target: { x: 2, y: 0, icon: "🍓", name: "Çilek" },
+        obstacles: [], theme: { bg: "from-pink-300 to-rose-400", gridBg: "bg-white/60" }, maxSteps: 10
+      },
+      {
+        id: 2, title: "2. Kayalıklı Muz Avı 🍌", desc: "Botley'in önüne kocaman bir kaya (🪨) çıkmış! Etrafından dolaş.",
+        start: { x: 1, y: 2, dir: 1 }, target: { x: 4, y: 2, icon: "🍌", name: "Muz" },
+        obstacles: [{x: 2, y: 2, icon: "🪨"}], theme: { bg: "from-yellow-200 to-amber-400", gridBg: "bg-white/60" }, maxSteps: 15
+      },
+      {
+        id: 3, title: "3. Çiçek ve Engeller 🌸", desc: "Yoldaki kayaların etrafından dikkatlice dolaşarak çiçeğe ulaş!",
+        start: { x: 2, y: 4, dir: 0 }, target: { x: 2, y: 0, icon: "🌸", name: "Çiçek" },
+        obstacles: [{x: 2, y: 2, icon: "🪨"}, {x: 1, y: 2, icon: "🪨"}], theme: { bg: "from-purple-200 to-indigo-300", gridBg: "bg-white/60" }, maxSteps: 20
+      },
+      {
+        id: 4, title: "4. Su Birikintileri 🐶", desc: "Köpekçiğe gitmek için göletlere (💧) düşmeden kenardan dolaşmalısın.",
+        start: { x: 0, y: 4, dir: 1 }, target: { x: 4, y: 0, icon: "🐶", name: "Köpek" },
+        obstacles: [{x: 2, y: 4, icon: "💧"}, {x: 2, y: 3, icon: "💧"}, {x: 2, y: 2, icon: "💧"}], theme: { bg: "from-sky-200 to-blue-300", gridBg: "bg-white/60" }, maxSteps: 20
+      },
+      {
+        id: 5, title: "5. Orman Macerası 🍎", desc: "Ağaçların (🌲) arasından zikzaklar çizerek elmayı bul.",
+        start: { x: 0, y: 0, dir: 2 }, target: { x: 4, y: 4, icon: "🍎", name: "Elma" },
+        obstacles: [{x: 1, y: 1, icon: "🌲"}, {x: 3, y: 2, icon: "🌲"}, {x: 2, y: 3, icon: "🌲"}], theme: { bg: "from-red-200 to-red-400", gridBg: "bg-white/60" }, maxSteps: 25
+      },
+      {
+        id: 6, title: "6. Uzun Gölet 🦆", desc: "Ördeğe gitmek için suyun etrafından U dönüşü yapman gerekecek.",
+        start: { x: 1, y: 4, dir: 0 }, target: { x: 3, y: 4, icon: "🦆", name: "Ördek" },
+        obstacles: [{x: 2, y: 4, icon: "💧"}, {x: 2, y: 3, icon: "💧"}, {x: 2, y: 2, icon: "💧"}, {x: 2, y: 1, icon: "💧"}], theme: { bg: "from-teal-200 to-emerald-300", gridBg: "bg-white/60" }, maxSteps: 25
+      },
+      {
+        id: 7, title: "7. Dar Geçit ⭐", desc: "Kayaların arasındaki çok dar ve kıvrımlı yoldan geçmelisin!",
+        start: { x: 0, y: 2, dir: 1 }, target: { x: 4, y: 2, icon: "⭐", name: "Yıldız" },
+        obstacles: [{x: 1, y: 1, icon: "🪨"}, {x: 1, y: 3, icon: "🪨"}, {x: 3, y: 1, icon: "🪨"}, {x: 3, y: 3, icon: "🪨"}, {x: 2, y: 2, icon: "🪨"}], theme: { bg: "from-amber-200 to-orange-300", gridBg: "bg-white/60" }, maxSteps: 25
+      },
+      {
+        id: 8, title: "8. Tavşanın Labirenti 🥕", desc: "Tavşan için havuç zamanı! Çitlere (🚧) çarpmadan yolu bul.",
+        start: { x: 0, y: 4, dir: 0 }, target: { x: 4, y: 0, icon: "🥕", name: "Havuç" },
+        obstacles: [{x: 1, y: 3, icon: "🚧"}, {x: 2, y: 3, icon: "🚧"}, {x: 3, y: 1, icon: "🚧"}, {x: 2, y: 1, icon: "🚧"}], theme: { bg: "from-orange-200 to-amber-400", gridBg: "bg-white/60" }, maxSteps: 30
+      },
+      {
+        id: 9, title: "9. Oyuncak Odası 🧸", desc: "Kutuların (📦) üstünden geçemezsin. Ayıcığa ulaşmak için en iyi yolu planla!",
+        start: { x: 0, y: 0, dir: 1 }, target: { x: 4, y: 4, icon: "🧸", name: "Ayıcık" },
+        obstacles: [{x: 1, y: 0, icon: "📦"}, {x: 1, y: 1, icon: "📦"}, {x: 1, y: 2, icon: "📦"}, {x: 3, y: 2, icon: "📦"}, {x: 3, y: 3, icon: "📦"}, {x: 3, y: 4, icon: "📦"}], theme: { bg: "from-rose-200 to-pink-300", gridBg: "bg-white/60" }, maxSteps: 35
+      },
+      {
+        id: 10, title: "10. Büyük Sınav 🎈", desc: "Açık yolları bularak tüm engelleri aşıp balonu yakalayabilir misin?",
+        start: { x: 4, y: 4, dir: 3 }, target: { x: 0, y: 0, icon: "🎈", name: "Balon" },
+        obstacles: [{x: 3, y: 4, icon: "🚧"}, {x: 3, y: 3, icon: "🚧"}, {x: 2, y: 1, icon: "🚧"}, {x: 1, y: 0, icon: "🚧"}], theme: { bg: "from-cyan-200 to-blue-400", gridBg: "bg-white/60" }, maxSteps: 35
+      },
+      {
+        id: 11, title: "11. Uzay Macerası 🚀", desc: "Uzaylılara (👽) yakalanmadan roketi bulup havalanmalısın!",
+        start: { x: 0, y: 0, dir: 1 }, target: { x: 4, y: 4, icon: "🚀", name: "Roket" },
+        obstacles: [{x: 1, y: 1, icon: "👽"}, {x: 2, y: 2, icon: "👽"}, {x: 3, y: 3, icon: "👽"}], theme: { bg: "from-indigo-400 to-purple-500", gridBg: "bg-indigo-900/30" }, maxSteps: 25
+      },
+      {
+        id: 12, title: "12. Dinozor Vadisi 🦕", desc: "Volkanlardan (🌋) fışkıran lavlara dikkat et! Uzun yolu dolaş.",
+        start: { x: 0, y: 4, dir: 0 }, target: { x: 4, y: 0, icon: "🦕", name: "Dinozor" },
+        obstacles: [{x: 0, y: 2, icon: "🌋"}, {x: 1, y: 2, icon: "🌋"}, {x: 2, y: 2, icon: "🌋"}, {x: 3, y: 2, icon: "🌋"}], theme: { bg: "from-orange-400 to-red-600", gridBg: "bg-white/50" }, maxSteps: 30
+      },
+      {
+        id: 13, title: "13. Yengeç Plajı 💎", desc: "Kumsaldaki yengeçleri (🦀) rahatsız etmeden kayıp elması bul!",
+        start: { x: 2, y: 4, dir: 0 }, target: { x: 2, y: 0, icon: "💎", name: "Elmas" },
+        obstacles: [{x: 1, y: 1, icon: "🦀"}, {x: 3, y: 1, icon: "🦀"}, {x: 2, y: 2, icon: "🦀"}], theme: { bg: "from-yellow-200 to-orange-300", gridBg: "bg-white/60" }, maxSteps: 30
+      },
+      {
+        id: 14, title: "14. Buzul Görevi ⛄", desc: "Buz kalıplarına (🧊) çarpmadan kardan adama sıcak bir çay götür.",
+        start: { x: 4, y: 4, dir: 3 }, target: { x: 0, y: 4, icon: "⛄", name: "Kardan Adam" },
+        obstacles: [{x: 2, y: 4, icon: "🧊"}, {x: 2, y: 3, icon: "🧊"}, {x: 2, y: 2, icon: "🧊"}], theme: { bg: "from-blue-200 to-cyan-300", gridBg: "bg-white/70" }, maxSteps: 25
+      },
+      {
+        id: 15, title: "15. Arı Kovanı 🍯", desc: "Arıları (🐝) kızdırmadan bala ulaşmak için dışarıdan dolan.",
+        start: { x: 0, y: 0, dir: 2 }, target: { x: 2, y: 2, icon: "🍯", name: "Bal" },
+        obstacles: [{x: 1, y: 2, icon: "🐝"}, {x: 2, y: 1, icon: "🐝"}, {x: 1, y: 1, icon: "🐝"}], theme: { bg: "from-yellow-300 to-amber-500", gridBg: "bg-white/60" }, maxSteps: 30
+      },
+      {
+        id: 16, title: "16. Şeker Diyarı 🍭", desc: "Kocaman donutları (🍩) aşarak lolipop'a git!",
+        start: { x: 2, y: 0, dir: 2 }, target: { x: 2, y: 4, icon: "🍭", name: "Lolipop" },
+        obstacles: [{x: 1, y: 2, icon: "🍩"}, {x: 2, y: 2, icon: "🍩"}, {x: 3, y: 2, icon: "🍩"}], theme: { bg: "from-pink-300 to-fuchsia-400", gridBg: "bg-white/60" }, maxSteps: 25
+      },
+      {
+        id: 17, title: "17. Derin Deniz 🐙", desc: "Köpekbalıklarına (🦈) yakalanmadan sevimli ahtapota ulaş.",
+        start: { x: 0, y: 2, dir: 1 }, target: { x: 4, y: 2, icon: "🐙", name: "Ahtapot" },
+        obstacles: [{x: 1, y: 1, icon: "🦈"}, {x: 2, y: 3, icon: "🦈"}, {x: 3, y: 1, icon: "🦈"}], theme: { bg: "from-cyan-500 to-blue-700", gridBg: "bg-white/40" }, maxSteps: 30
+      },
+      {
+        id: 18, title: "18. Çiftlik İşleri 🐮", desc: "Traktörlerin (🚜) park ettiği yerlerden geçemezsin. İnek seni bekliyor!",
+        start: { x: 0, y: 0, dir: 1 }, target: { x: 4, y: 4, icon: "🐮", name: "İnek" },
+        obstacles: [{x: 1, y: 0, icon: "🚜"}, {x: 2, y: 1, icon: "🚜"}, {x: 3, y: 2, icon: "🚜"}, {x: 4, y: 3, icon: "🚜"}], theme: { bg: "from-lime-300 to-green-500", gridBg: "bg-white/60" }, maxSteps: 35
+      },
+      {
+        id: 19, title: "19. Sihirli Orman 🦄", desc: "Zehirli mantarlara (🍄) dokunmadan tek boynuzlu atı bul.",
+        start: { x: 4, y: 0, dir: 2 }, target: { x: 0, y: 4, icon: "🦄", name: "Unicorn" },
+        obstacles: [{x: 2, y: 0, icon: "🍄"}, {x: 2, y: 1, icon: "🍄"}, {x: 2, y: 2, icon: "🍄"}, {x: 2, y: 3, icon: "🍄"}], theme: { bg: "from-fuchsia-300 to-purple-400", gridBg: "bg-white/60" }, maxSteps: 30
+      },
+      {
+        id: 20, title: "20. ŞAMPİYON! 🏆", desc: "İşte son ve en zor görev! Tüm meteorlardan (☄️) kaçıp kupayı kaldır!",
+        start: { x: 0, y: 0, dir: 1 }, target: { x: 4, y: 4, icon: "🏆", name: "Kupa" },
+        obstacles: [{x: 1, y: 0, icon: "☄️"}, {x: 1, y: 1, icon: "☄️"}, {x: 3, y: 4, icon: "☄️"}, {x: 3, y: 3, icon: "☄️"}, {x: 1, y: 3, icon: "☄️"}, {x: 2, y: 1, icon: "☄️"}], theme: { bg: "from-amber-300 to-yellow-500", gridBg: "bg-white/70" }, maxSteps: 40
+      }
+    ];
+
+    function BotleyIcon({ dir }) {
+      const rotation = dir * 90;
+      return (
+        <div 
+          className="w-full h-full transition-transform duration-300 ease-in-out flex items-center justify-center"
+          style={{ transform: `rotate(${rotation}deg)` }}
+        >
+          <svg viewBox="0 0 100 100" className="w-[90%] h-[90%] drop-shadow-md">
+            <rect x="5" y="22" width="14" height="56" rx="6" fill="#475569" />
+            <rect x="81" y="22" width="14" height="56" rx="6" fill="#475569" />
+            <rect x="18" y="16" width="64" height="68" rx="16" fill="#0284c7" stroke="#0369a1" strokeWidth="3" />
+            <rect x="15" y="30" width="5" height="40" rx="2" fill="#84cc16" />
+            <rect x="80" y="30" width="5" height="40" rx="2" fill="#84cc16" />
+            <rect x="22" y="24" width="56" height="44" rx="14" fill="#f97316" stroke="#ea580c" strokeWidth="3" />
+            <circle cx="39" cy="44" r="14" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="2.5" />
+            <circle cx="39" cy="44" r="9" fill="#111827" />
+            <circle cx="42" cy="41" r="3" fill="#ffffff" />
+            <circle cx="61" cy="44" r="14" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="2.5" />
+            <circle cx="61" cy="44" r="9" fill="#111827" />
+            <circle cx="64" cy="41" r="3" fill="#ffffff" />
+            <path d="M 32 68 L 32 84 L 24 84 L 24 78" stroke="#f97316" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M 68 68 L 68 84 L 76 84 L 76 78" stroke="#f97316" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M 40 20 L 60 20 L 55 16 L 45 16 Z" fill="#84cc16" />
+          </svg>
+        </div>
+      );
+    }
+
+    function App() {
+      const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
+      const currentLevel = LEVELS[currentLevelIdx] || LEVELS[0];
+      
+      const [botley, setBotley] = useState({ x: currentLevel.start.x, y: currentLevel.start.y, dir: currentLevel.start.dir });
+      const [commands, setCommands] = useState([]);
+      const [isPlaying, setIsPlaying] = useState(false);
+      const [activeCommandIdx, setActiveCommandIdx] = useState(-1);
+      
+      const [showWinModal, setShowWinModal] = useState(false);
+      const [showFailModal, setShowFailModal] = useState(false);
+      const [failReason, setFailReason] = useState("");
+      const [showHelpModal, setShowHelpModal] = useState(true);
+
+      useEffect(() => {
+        resetLevel();
+      }, [currentLevelIdx]);
+
+      const goToPrevLevel = () => {
+        if (currentLevelIdx > 0) setCurrentLevelIdx(currentLevelIdx - 1);
+      };
+
+      const goToNextLevel = () => {
+        if (currentLevelIdx < LEVELS.length - 1) setCurrentLevelIdx(currentLevelIdx + 1);
+      };
+
+      const resetLevel = () => {
+        const lvl = LEVELS[currentLevelIdx] || LEVELS[0];
+        setBotley({ x: lvl.start.x, y: lvl.start.y, dir: lvl.start.dir });
+        setCommands([]);
+        setIsPlaying(false);
+        setActiveCommandIdx(-1);
+        setShowWinModal(false);
+        setShowFailModal(false);
+      };
+
+      const addCommand = (cmdType) => {
+        if (isPlaying) return;
+        playCuteSound('click');
+        if (commands.length >= currentLevel.maxSteps) return;
+        setCommands([...commands, cmdType]);
+      };
+
+      const undoCommand = () => {
+        if (isPlaying) return;
+        playCuteSound('click');
+        setCommands(commands.slice(0, -1));
+      };
+
+      const clearCommands = () => {
+        if (isPlaying) return;
+        playCuteSound('click');
+        setCommands([]);
+      };
+
+      const getDirOffset = (dir) => {
+        switch (dir) {
+          case 0: return { dx: 0, dy: -1 };
+          case 1: return { dx: 1, dy: 0 };
+          case 2: return { dx: 0, dy: 1 };
+          case 3: return { dx: -1, dy: 0 };
+          default: return { dx: 0, dy: 0 };
+        }
+      };
+
+      const runProgram = async () => {
+        if (isPlaying || commands.length === 0) return;
+        setIsPlaying(true);
+        setActiveCommandIdx(0);
+        
+        let currentX = currentLevel.start.x;
+        let currentY = currentLevel.start.y;
+        let currentDir = currentLevel.start.dir;
+
+        setBotley({ x: currentX, y: currentY, dir: currentDir });
+
+        for (let i = 0; i < commands.length; i++) {
+          setActiveCommandIdx(i);
+          const cmd = commands[i];
+
+          await new Promise(resolve => setTimeout(resolve, 500));
+
+          if (cmd === 'FORWARD') {
+            const { dx, dy } = getDirOffset(currentDir);
+            currentX += dx;
+            currentY += dy;
+            playCuteSound('step');
+          } else if (cmd === 'BACKWARD') {
+            const { dx, dy } = getDirOffset(currentDir);
+            currentX -= dx;
+            currentY -= dy;
+            playCuteSound('step');
+          } else if (cmd === 'LEFT') {
+            currentDir = (currentDir + 3) % 4;
+            playCuteSound('turn');
+          } else if (cmd === 'RIGHT') {
+            currentDir = (currentDir + 1) % 4;
+            playCuteSound('turn');
+          }
+
+          setBotley({ x: currentX, y: currentY, dir: currentDir });
+
+          if (currentX < 0 || currentX > 4 || currentY < 0 || currentY > 4) {
+            await new Promise(resolve => setTimeout(resolve, 300));
+            playCuteSound('fail');
+            setFailReason("Olamaz! Botley bahçenin dışına çıktı. 🗺️");
+            setShowFailModal(true);
+            setIsPlaying(false);
+            return;
+          }
+
+          const hitObstacle = currentLevel.obstacles?.find(o => o.x === currentX && o.y === currentY);
+          if (hitObstacle) {
+            await new Promise(resolve => setTimeout(resolve, 300));
+            playCuteSound('fail');
+            setFailReason(`Eyvah! Botley bir engele çarptı (${hitObstacle.icon}). Kodları düzeltip tekrar deneyelim! 🚧`);
+            setShowFailModal(true);
+            setIsPlaying(false);
+            return;
+          }
+
+          if (currentX === currentLevel.target.x && currentY === currentLevel.target.y) {
+            await new Promise(resolve => setTimeout(resolve, 400));
+            playCuteSound('success');
+            setShowWinModal(true);
+            setIsPlaying(false);
+            return;
+          }
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 500));
+        playCuteSound('fail');
+        setFailReason("Botley hedefe ulaşamadı. Hadi yeni bir kod yazalım! 🎨");
+        setShowFailModal(true);
+        setIsPlaying(false);
+      };
+
+      return (
+        <div className="min-h-screen bg-amber-50 text-slate-800 p-4 md:p-6 flex flex-col items-center select-none">
+          <header className="w-full max-w-5xl mb-6 bg-white toy-border rounded-3xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 bg-yellow-400 rounded-2xl flex items-center justify-center text-4xl shadow-md border-4 border-yellow-500 animate-bounce">
+                🤖
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-extrabold text-blue-600 tracking-wide">BOTLEY KODLAMA OKULU</h1>
+                <p className="text-sm font-bold text-emerald-500">20 Bölümlük Macera - 5-6 Yaş</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button 
+                onClick={() => { playCuteSound('click'); setShowHelpModal(true); }}
+                className="px-4 py-2 bg-pink-500 text-white font-bold rounded-2xl toy-button border-b-4 border-pink-700 hover:bg-pink-400 text-sm"
+              >
+                ❓ Nasıl Oynanır?
+              </button>
+            </div>
+          </header>
+
+          <main className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 flex flex-col gap-4">
+              
+              <div className="bg-white p-3 rounded-2xl border-4 border-slate-700 shadow-md">
+                <span className="block text-xs font-bold text-slate-400 mb-1">BÖLÜMÜNÜ SEÇ:</span>
+                <div className="flex gap-2 items-center">
+                  <button 
+                    onClick={() => { playCuteSound('click'); goToPrevLevel(); }}
+                    disabled={currentLevelIdx === 0}
+                    className="p-2 bg-indigo-100 text-indigo-700 rounded-xl font-black border-2 border-indigo-300 hover:bg-indigo-200 disabled:opacity-50 transition-all"
+                  >
+                    ◀
+                  </button>
+                  <select 
+                    value={currentLevelIdx}
+                    onChange={(e) => { playCuteSound('click'); setCurrentLevelIdx(Number(e.target.value)); }}
+                    className="w-full bg-slate-100 border-3 border-slate-300 rounded-xl px-3 py-2 text-base font-bold text-indigo-600 focus:outline-none cursor-pointer truncate"
+                  >
+                    {LEVELS.map((lvl, index) => (
+                      <option key={lvl.id} value={index}>
+                        {lvl.title}
+                      </option>
+                    ))}
+                  </select>
+                  <button 
+                    onClick={() => { playCuteSound('click'); goToNextLevel(); }}
+                    disabled={currentLevelIdx === LEVELS.length - 1}
+                    className="p-2 bg-indigo-100 text-indigo-700 rounded-xl font-black border-2 border-indigo-300 hover:bg-indigo-200 disabled:opacity-50 transition-all"
+                  >
+                    ▶
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border-4 border-slate-700 shadow-md relative overflow-hidden">
+                <div className="absolute -right-2 -bottom-2 text-7xl opacity-15">{currentLevel.target.icon}</div>
+                <h2 className="text-xl font-extrabold text-purple-600 flex items-center gap-1.5 mb-1">
+                  <span>🎯</span> Görevimiz: {currentLevel.target.name} {currentLevel.target.icon}
+                </h2>
+                <p className="text-sm md:text-base font-medium text-slate-600 leading-relaxed">
+                  {currentLevel.desc}
+                </p>
+                <div className="mt-2 text-xs font-bold text-orange-500 flex items-center gap-1">
+                  <span>⭐ En Fazla:</span> 
+                  <span className="bg-orange-100 px-2 py-0.5 rounded-full border border-orange-300">{currentLevel.maxSteps} Komut Kullanabilirsin!</span>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-3xl border-4 border-slate-700 shadow-md flex flex-col items-center">
+                <div className={`relative w-full aspect-square max-w-[400px] p-2 rounded-2xl bg-gradient-to-br ${currentLevel.theme.bg} border-4 border-slate-700 shadow-inner overflow-hidden`}>
+                  <div className="absolute inset-0 grid grid-cols-5 grid-rows-5 opacity-10 pointer-events-none">
+                    {Array.from({ length: 25 }).map((_, i) => (
+                      <div key={i} className="border border-white"></div>
+                    ))}
+                  </div>
+
+                  <div className="w-full h-full grid grid-cols-5 grid-rows-5 gap-1.5 relative z-10">
+                    {Array.from({ length: 5 }).map((_, rIndex) => (
+                      Array.from({ length: 5 }).map((_, cIndex) => {
+                        const isTarget = currentLevel.target.x === cIndex && currentLevel.target.y === rIndex;
+                        const isStart = currentLevel.start.x === cIndex && currentLevel.start.y === rIndex;
+                        const obstacle = currentLevel.obstacles?.find(o => o.x === cIndex && o.y === rIndex);
+
+                        return (
+                          <div 
+                            key={`${rIndex}-${cIndex}`}
+                            className={`relative rounded-xl flex items-center justify-center transition-all ${currentLevel.theme.gridBg} shadow-sm`}
+                          >
+                            {isStart && <div className="absolute inset-1 border-4 border-dashed border-white/60 rounded-lg animate-pulse"></div>}
+                            {isTarget && <div className="text-4xl md:text-5xl animate-bounce drop-shadow-md z-10">{currentLevel.target.icon}</div>}
+                            {obstacle && <div className="text-3xl md:text-4xl drop-shadow-md z-10">{obstacle.icon}</div>}
+                          </div>
+                        );
+                      })
+                    ))}
+
+                    <div 
+                      className="absolute transition-all duration-500 ease-in-out"
+                      style={{ width: '20%', height: '20%', left: `${(botley.x / 5) * 100}%`, top: `${(botley.y / 5) * 100}%`, padding: '4px', zIndex: 20 }}
+                    >
+                      <BotleyIcon dir={botley.dir} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="w-full max-w-[400px] mt-3 flex justify-between items-center text-xs font-bold text-slate-500 bg-slate-100 p-2 rounded-xl">
+                  <span>🤖 Konum: <strong>X:{botley.x + 1} Y:{botley.y + 1}</strong></span>
+                  <span>Yön: <strong>{botley.dir === 0 ? "Yukarı ⬆️" : botley.dir === 1 ? "Sağ ➡️" : botley.dir === 2 ? "Aşağı ⬇️" : "Sol ⬅️"}</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col gap-4">
+              <div className="bg-[#5ec6f2] p-5 rounded-[2.5rem] border-8 border-[#219fd5] shadow-xl relative overflow-hidden">
+                <div className="absolute left-0 top-1/4 bottom-1/4 w-3 bg-[#8bc34a] rounded-r-lg border-r-2 border-[#689f38]"></div>
+                <div className="absolute right-0 top-1/4 bottom-1/4 w-3 bg-[#8bc34a] rounded-l-lg border-l-2 border-[#689f38]"></div>
+
+                <div className="flex flex-col items-center mb-4">
+                  <button 
+                    onClick={runProgram}
+                    disabled={isPlaying || commands.length === 0}
+                    className="w-36 h-10 bg-[#8bc34a] hover:bg-[#9ccc65] disabled:bg-gray-400 disabled:opacity-50 text-white font-black text-sm rounded-full border-4 border-[#689f38] shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition-all remote-btn"
+                    style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent, transparent 6px, rgba(0,0,0,0.08) 6px, rgba(0,0,0,0.08) 12px)' }}
+                  >
+                    <span className="pixel-font text-[10px] tracking-widest text-emerald-950">BAŞLAT</span>
+                  </button>
+                  <div className="flex items-center gap-1 mt-1">
+                    <div className={`w-2.5 h-2.5 rounded-full ${isPlaying ? 'bg-red-500 animate-ping' : 'bg-red-800'} border border-red-950`}></div>
+                    <span className="text-[9px] font-bold text-sky-950">SİNYAL</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-center gap-1.5 my-2">
+                  <button onClick={() => addCommand('FORWARD')} disabled={isPlaying} className="w-16 h-16 bg-[#e0e0e0] hover:bg-[#f5f5f5] disabled:opacity-50 rounded-xl border-4 border-gray-400 flex flex-col items-center justify-center remote-btn">
+                    <span className="text-3xl font-black text-[#4caf50]">▲</span>
+                    <span className="text-[9px] font-extrabold text-[#4caf50]">İLERİ</span>
+                  </button>
+
+                  <div className="flex justify-center gap-6 w-full">
+                    <button onClick={() => addCommand('LEFT')} disabled={isPlaying} className="w-16 h-16 bg-[#e0e0e0] hover:bg-[#f5f5f5] disabled:opacity-50 rounded-xl border-4 border-gray-400 flex flex-col items-center justify-center remote-btn">
+                      <span className="text-3xl font-black text-[#fbc02d]">◀</span>
+                      <span className="text-[9px] font-extrabold text-[#fbc02d]">SOL</span>
+                    </button>
+
+                    <button onClick={() => addCommand('RIGHT')} disabled={isPlaying} className="w-16 h-16 bg-[#e0e0e0] hover:bg-[#f5f5f5] disabled:opacity-50 rounded-xl border-4 border-gray-400 flex flex-col items-center justify-center remote-btn">
+                      <span className="text-3xl font-black text-[#2196f3]">▶</span>
+                      <span className="text-[9px] font-extrabold text-[#2196f3]">SAĞ</span>
+                    </button>
+                  </div>
+
+                  <button onClick={() => addCommand('BACKWARD')} disabled={isPlaying} className="w-16 h-16 bg-[#e0e0e0] hover:bg-[#f5f5f5] disabled:opacity-50 rounded-xl border-4 border-gray-400 flex flex-col items-center justify-center remote-btn">
+                    <span className="text-[9px] font-extrabold text-[#e53935]">GERİ</span>
+                    <span className="text-3xl font-black text-[#e53935]">▼</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-4 gap-2 mt-6 justify-items-center">
+                  <button onClick={undoCommand} disabled={isPlaying || commands.length === 0} className="w-11 h-11 rounded-full bg-[#9e9e9e] hover:bg-[#bdbdbd] disabled:opacity-40 border-2 border-gray-600 flex items-center justify-center active:scale-90 transition-all shadow-inner relative group" title="Son Adımı Sil">
+                    <span className="text-lg text-[#1565c0] font-black">↩️</span>
+                    <span className="absolute -bottom-5 text-[8px] font-bold text-sky-950 whitespace-nowrap">GERİ AL</span>
+                  </button>
+                  <button onClick={clearCommands} disabled={isPlaying || commands.length === 0} className="w-11 h-11 rounded-full bg-[#9e9e9e] hover:bg-[#bdbdbd] disabled:opacity-40 border-2 border-gray-600 flex items-center justify-center active:scale-90 transition-all shadow-inner relative" title="Tümünü Temizle">
+                    <span className="text-lg text-[#1565c0] font-black">🗑️</span>
+                    <span className="absolute -bottom-5 text-[8px] font-bold text-sky-950 whitespace-nowrap">TEMİZLE</span>
+                  </button>
+                  <button onClick={resetLevel} className="w-11 h-11 rounded-full bg-[#9e9e9e] hover:bg-[#bdbdbd] border-2 border-gray-600 flex items-center justify-center active:scale-90 transition-all shadow-inner relative" title="Konumu Sıfırla">
+                    <span className="text-lg text-[#1565c0] font-black">🔄</span>
+                    <span className="absolute -bottom-5 text-[8px] font-bold text-sky-950 whitespace-nowrap">SIFIRLA</span>
+                  </button>
+                  <button onClick={() => playCuteSound('success')} className="w-11 h-11 rounded-full bg-[#9e9e9e] hover:bg-[#bdbdbd] border-2 border-gray-600 flex items-center justify-center active:scale-90 transition-all shadow-inner relative" title="Müzik Çal">
+                    <span className="text-lg text-[#1565c0] font-black">🔊</span>
+                    <span className="absolute -bottom-5 text-[8px] font-bold text-sky-950 whitespace-nowrap">MÜZİK</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-3xl border-4 border-slate-700 flex-1 flex flex-col min-h-[160px] max-h-[300px] overflow-y-auto shadow-md">
+                <div className="flex justify-between items-center mb-3 border-b-2 border-slate-100 pb-2">
+                  <span className="text-sm font-bold text-slate-500">KUMANDA KODLARI:</span>
+                  <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${commands.length >= currentLevel.maxSteps ? 'bg-red-100 text-red-600' : 'bg-indigo-50 text-indigo-600'}`}>
+                    {commands.length} / {currentLevel.maxSteps} Adım
+                  </span>
+                </div>
+
+                {commands.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-center border-2 border-dashed border-slate-200 rounded-2xl p-4">
+                    <span className="text-4xl mb-1">🤖</span>
+                    <p className="text-xs font-bold">Kumandadaki yön tuşlarına basarak Botley'ye yol göster!</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2.5 content-start">
+                    {commands.map((cmd, idx) => {
+                      let btnBg = "", btnLabel = "", arrow = "";
+                      if (cmd === 'FORWARD') { btnBg = "bg-[#4caf50] text-white border-[#388e3c]"; btnLabel = "İLERİ"; arrow = "⬆️"; }
+                      else if (cmd === 'BACKWARD') { btnBg = "bg-[#f44336] text-white border-[#d32f2f]"; btnLabel = "GERİ"; arrow = "⬇️"; }
+                      else if (cmd === 'LEFT') { btnBg = "bg-[#ffeb3b] text-slate-800 border-[#fbc02d]"; btnLabel = "SOL"; arrow = "↩️"; }
+                      else if (cmd === 'RIGHT') { btnBg = "bg-[#2196f3] text-white border-[#1976d2]"; btnLabel = "SAĞ"; arrow = "↪️"; }
+
+                      const isActive = idx === activeCommandIdx;
+
+                      return (
+                        <div key={idx} className={`px-2 py-1.5 rounded-xl border-3 text-xs font-extrabold flex items-center gap-1 transition-all transform ${btnBg} ${isActive ? 'ring-4 ring-orange-400 scale-110 z-10 animate-bounce' : 'opacity-90'}`}>
+                          <span className="bg-black/10 text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-black">{idx + 1}</span>
+                          <span>{arrow}</span>
+                          <span className="hidden sm:inline">{btnLabel}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </main>
+
+          <footer className="w-full max-w-5xl mt-8 text-center text-xs font-bold text-slate-400 bg-white p-3 rounded-2xl border-2 border-slate-200">
+            🤖 5-6 Yaş Algoritma ve Yön Bulma Eğitimi • 20 Macera Parkuru
+          </footer>
+
+          {showHelpModal && (
+            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white border-8 border-indigo-500 rounded-[2rem] max-w-md w-full p-6 text-slate-800 shadow-2xl relative">
+                <button onClick={() => { playCuteSound('click'); setShowHelpModal(false); }} className="absolute right-4 top-4 bg-slate-100 hover:bg-slate-200 text-slate-800 w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg">✕</button>
+                <h2 className="text-2xl font-black text-indigo-600 mb-4 text-center">📖 NASIL OYNANIR?</h2>
+                <div className="space-y-4 text-sm font-medium leading-relaxed">
+                  <div className="bg-indigo-50 p-3 rounded-2xl border-2 border-indigo-200">
+                    <span className="text-indigo-700 font-extrabold block mb-1">🎯 1. Hedefi Bul:</span>
+                    Meyvelerin veya hayvanların yerini tespit et. Engellere çarpmamak için bir rota çiz!
+                  </div>
+                  <div className="bg-lime-50 p-3 rounded-2xl border-2 border-lime-200">
+                    <span className="text-lime-700 font-extrabold block mb-1">🎮 2. Kumandayı Kullan:</span>
+                    Mavi kumandadaki ok tuşlarına basarak rotanı programla. Unutma; Botley olduğu yerde dönebilir!
+                  </div>
+                  <div className="bg-amber-50 p-3 rounded-2xl border-2 border-amber-200">
+                    <span className="text-amber-700 font-extrabold block mb-1">🚀 3. Kodu Gönder:</span>
+                    Kumandanın en üstündeki yeşil **BAŞLAT** tuşuna bas ve Botley'in hareketlerini izle!
+                  </div>
+                </div>
+                <button onClick={() => { playCuteSound('click'); setShowHelpModal(false); }} className="w-full mt-5 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold rounded-2xl border-b-6 border-indigo-800 active:border-b-0 text-md transition-all">OYUNA BAŞLA! 🎉</button>
+              </div>
+            </div>
+          )}
+
+          {showWinModal && (
+            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white border-8 border-emerald-500 rounded-[2rem] max-w-sm w-full p-6 text-center text-slate-800 shadow-2xl">
+                <span className="text-7xl animate-bounce inline-block mb-2">🎉</span>
+                <h2 className="text-3xl font-black text-emerald-500 mb-2">YAŞASIN!</h2>
+                <p className="text-base font-bold text-slate-600 mb-4">Engelleri başarıyla aştın!</p>
+                <div className="bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-200 mb-5">
+                  <div className="text-lg font-black text-emerald-700">Kazandın! {currentLevel.target.icon}</div>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <button onClick={() => { playCuteSound('click'); goToNextLevel(); setShowWinModal(false); }} className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold rounded-2xl border-b-6 border-emerald-700 active:border-b-0 text-md transition-all">SONRAKİ SEVİYE ▶</button>
+                  <button onClick={resetLevel} className="w-full py-2 text-slate-500 text-xs font-bold underline">Tekrar Oyna</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showFailModal && (
+            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white border-8 border-rose-500 rounded-[2rem] max-w-sm w-full p-6 text-center text-slate-800 shadow-2xl">
+                <span className="text-7xl inline-block mb-2">🎈</span>
+                <h2 className="text-3xl font-black text-rose-500 mb-2">YAKLAŞTIN!</h2>
+                <p className="text-sm font-bold text-slate-500 mb-5">{failReason}</p>
+                <button onClick={resetLevel} className="w-full py-4 bg-rose-500 hover:bg-rose-400 text-white font-extrabold rounded-2xl border-b-6 border-rose-700 active:border-b-0 text-md transition-all">🔄 BİR DAHA DENE</button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
